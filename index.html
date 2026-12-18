@@ -1,0 +1,813 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Christmas photobooth</title>
+<meta name="claude:search" content="A Christmas photobooth web app. Choose 3, 4 or 5 photos per strip, a filter, effects such as falling snow, fairy lights and holly, and a festive frame; a countdown takes the shots. It lays out two matching photo strips on one 4R (4 by 6 inch) print to save or print, and keeps a gallery of the night's prints. Like a party photo booth or selfie strip maker.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Mountains+of+Christmas:wght@700&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#7a1022,#4d0914);--deep:light-dark(#5c0b19,#36060f);--pine:light-dark(#0f3d2e,#0a2b20);--pine2:light-dark(#1a5541,#123d2f);--gold:#f3c552;--snow:#fff7ec;--soft:#f5d6ca;--line:rgba(255,247,236,.22)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--snow);font:16px/1.5 Nunito,"Segoe UI",system-ui,sans-serif;overflow-x:clip}
+h1,h2{margin:0;line-height:1.05}
+h1,.big{font:700 clamp(38px,5.4vw,52px)/1.05 "Mountains of Christmas","Comic Sans MS",cursive}
+.big{font-size:clamp(32px,4vw,42px);margin-bottom:14px}
+legend{padding:0;font-size:17px;font-weight:800;margin-bottom:10px}
+p{margin:0}
+button,.btn{font:inherit;font-weight:800;min-height:44px;padding:10px 18px;border-radius:999px;border:1.5px solid var(--line);background:transparent;color:var(--snow);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none}
+button:hover,.btn:hover{border-color:var(--gold)}
+button:disabled{opacity:.5;cursor:not-allowed}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.pri{background:var(--gold);color:#3b0710;border-color:var(--gold)}
+.pri:hover{background:#ffd774}
+.vh{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;clip-path:inset(50%)}
+.garland{display:block;width:100%;height:58px}
+.head{max-width:1240px;margin:0 auto;padding:4px 16px 20px;display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:8px 32px}
+.head p{color:var(--soft);max-width:52ch}
+.booth{max-width:1240px;margin:0 auto;padding:0 16px 44px;display:grid;gap:20px}
+@media(min-width:980px){.booth{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);align-items:start}.panel{position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto}}
+.stage{background:var(--deep);border-radius:24px;padding:clamp(12px,2vw,22px);box-shadow:inset 0 0 0 2px rgba(243,197,82,.35)}
+.cam{position:relative;width:min(100%,calc(62vh * var(--ar)));aspect-ratio:var(--ar);margin:0 auto;background:#120306;border-radius:14px;overflow:hidden;box-shadow:0 0 0 4px var(--gold),0 18px 40px rgba(0,0,0,.35)}
+.fill,.cam video{position:absolute;inset:0;width:100%;height:100%}
+.cam video{object-fit:cover}
+.mir video{transform:scaleX(-1)}
+.nocam{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;text-align:center;padding:20px;gap:10px;background:radial-gradient(circle at 50% 35%,#1e5b45,#0b2c21)}
+.nocam p{max-width:44ch;color:var(--soft)}
+.nocam strong{font:700 clamp(28px,4vw,40px)/1.05 "Mountains of Christmas",cursive;color:var(--snow)}
+.count{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;text-align:center;pointer-events:none;background:rgba(0,0,0,.12)}
+.count b{font:700 clamp(96px,20vw,190px)/1 "Mountains of Christmas",cursive;color:#fff;text-shadow:0 4px 24px rgba(0,0,0,.6)}
+.count small{font-size:18px;font-weight:800;text-shadow:0 2px 8px rgba(0,0,0,.8)}
+.pop b{animation:pop .9s ease-out}
+@keyframes pop{from{transform:scale(1.6);opacity:.2}30%{transform:scale(1);opacity:1}}
+.flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}
+.flash.on{animation:fl .6s ease-out}
+@keyframes fl{from{opacity:1}to{opacity:0}}
+.shots{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:10px;margin:18px auto 0;max-width:640px}
+.slot{position:relative;aspect-ratio:var(--ar);min-height:0;padding:0;border-radius:8px;border:2px dashed var(--line);overflow:hidden;background:rgba(0,0,0,.18)}
+.slot.full{border:2px solid rgba(255,247,236,.55)}
+.slot canvas{position:absolute;inset:0;width:100%;height:100%}
+.slot span{color:var(--soft)}
+.slot em{position:absolute;inset:auto 0 0;font-style:normal;font-size:13px;background:rgba(0,0,0,.6);padding:2px 0}
+.go{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:16px}
+#start{min-width:220px;font-size:19px;min-height:56px}
+.hint{text-align:center;color:var(--soft);font-size:14px;margin-top:10px}
+.review{display:grid;justify-items:center;gap:16px}
+#print{display:block;width:min(100%,calc(64vh * 2 / 3));aspect-ratio:2/3;background:#fff;border-radius:4px;box-shadow:0 20px 50px rgba(0,0,0,.45)}
+.acts{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+.panel{background:var(--pine);border-radius:24px;padding:20px;display:grid;gap:24px}
+fieldset{border:0;margin:0;padding:0;min-width:0}
+.note{font-size:14px;color:var(--soft);margin-top:8px}
+.opt{position:relative;cursor:pointer}
+.opt input{position:absolute;opacity:0;width:1px;height:1px}
+.opt input:focus-visible+span{outline:3px solid var(--gold);outline-offset:3px}
+.seg{display:flex;flex-wrap:wrap;gap:8px}
+.seg span,.chips span{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:8px 16px;border-radius:999px;border:1.5px solid var(--line);font-weight:800}
+.seg input:checked+span{background:var(--gold);color:#3b0710;border-color:var(--gold)}
+.seg input:disabled+span{opacity:.45;cursor:not-allowed}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:12px 10px}
+.card span{display:grid;gap:5px;font-size:13px;font-weight:700;text-align:center;line-height:1.2}
+.ft{position:relative;display:block;aspect-ratio:4/3;border-radius:10px;overflow:hidden;background:#222}
+.ft img,.ft b{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.card input:checked+span,.frames input:checked+span{color:var(--gold)}
+.card input:checked+span .ft,.frames input:checked+span img{box-shadow:0 0 0 3px var(--gold)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips span{font-weight:700;padding-inline:12px 16px}
+.chips span::before{content:"";width:16px;height:16px;border-radius:50%;border:2px solid var(--soft);flex:none}
+.chips input:checked+span{border-color:var(--gold);background:rgba(243,197,82,.14)}
+.chips input:checked+span::before{background:var(--gold);border-color:var(--gold);box-shadow:inset 0 0 0 3px var(--pine)}
+.frames{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;max-width:520px}
+.frames span{display:grid;gap:6px;font-size:13px;font-weight:700;text-align:center;line-height:1.2}
+.frames img{display:block;width:100%;aspect-ratio:2/3;border-radius:4px;background:rgba(0,0,0,.2)}
+.field{display:grid;gap:4px;font-weight:700;font-size:14px}
+.fields{display:grid;gap:12px}
+input[type=text],select{font:inherit;font-size:16px;min-height:44px;padding:8px 12px;border-radius:12px;border:1.5px solid var(--line);background:var(--pine2);color:var(--snow);width:100%}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.band{padding-block:clamp(30px,4vw,56px);padding-inline:16px}
+.inner{max-width:1240px;margin:0 auto}
+.galband{background:var(--pine)}
+.galhead{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 18px}
+.galhead .big{margin:0}
+.galhead span,.muted{color:var(--soft)}
+.muted{margin-top:6px}
+.gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:16px;margin-top:18px}
+.gi{display:grid;gap:6px;padding:0;border:0;border-radius:8px;min-height:0;font-weight:700;font-size:13px;color:var(--soft)}
+.gi img{width:100%;aspect-ratio:2/3;object-fit:cover;border-radius:6px;box-shadow:0 8px 20px rgba(0,0,0,.35);background:#fff}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:20px 32px}
+.facts div{color:var(--soft)}
+.facts b{display:block;font-size:clamp(30px,4vw,42px);line-height:1.1;color:var(--gold);margin-bottom:4px}
+.steps{margin:28px 0 0;padding-left:22px;display:grid;gap:6px;max-width:70ch}
+.lb{position:fixed;inset:0;z-index:20;background:rgba(24,2,7,.88);display:grid;place-content:center;justify-items:center;gap:14px;padding:16px}
+.lb img{max-height:78vh;max-width:100%;width:auto;border-radius:4px;background:#fff}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--snow);color:#3b0710;padding:10px 16px;border-radius:12px;font-weight:700;width:max-content;max-width:min(92vw,480px);opacity:0;transition:opacity .2s;pointer-events:none;z-index:30}
+.toast.on{opacity:1}
+#printarea{display:none}
+@media print{@page{size:4in 6in;margin:0}body{background:#fff}body>*:not(#printarea){display:none!important}#printarea{display:block}#printarea img{display:block;width:4in;height:6in}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+<svg class="garland" aria-hidden="true">
+<defs>
+<pattern id="gl" width="200" height="58" patternUnits="userSpaceOnUse">
+<path d="M0 6 Q100 46 200 6" fill="none" stroke="#1b2a20" stroke-width="2.5"/>
+<g><circle cx="40" cy="31" r="15" fill="#ff3b4e" opacity=".25"/><rect x="37" y="18" width="6" height="6" fill="#2b2b2b"/><ellipse cx="40" cy="31" rx="6" ry="9" fill="#ff3b4e"/><ellipse cx="38" cy="28" rx="1.6" ry="3.2" fill="#fff" opacity=".6"/></g>
+<g><circle cx="80" cy="37" r="15" fill="#ffd34d" opacity=".25"/><rect x="77" y="24" width="6" height="6" fill="#2b2b2b"/><ellipse cx="80" cy="37" rx="6" ry="9" fill="#ffd34d"/><ellipse cx="78" cy="34" rx="1.6" ry="3.2" fill="#fff" opacity=".6"/></g>
+<g><circle cx="120" cy="37" r="15" fill="#3ed17a" opacity=".25"/><rect x="117" y="24" width="6" height="6" fill="#2b2b2b"/><ellipse cx="120" cy="37" rx="6" ry="9" fill="#3ed17a"/><ellipse cx="118" cy="34" rx="1.6" ry="3.2" fill="#fff" opacity=".6"/></g>
+<g><circle cx="160" cy="31" r="15" fill="#4fb3ff" opacity=".25"/><rect x="157" y="18" width="6" height="6" fill="#2b2b2b"/><ellipse cx="160" cy="31" rx="6" ry="9" fill="#4fb3ff"/><ellipse cx="158" cy="28" rx="1.6" ry="3.2" fill="#fff" opacity=".6"/></g>
+</pattern>
+</defs>
+<rect width="100%" height="58" fill="url(#gl)"/>
+</svg>
+<div class="head">
+<h1>Christmas photobooth</h1>
+<p>Pick a look, press start and strike a pose. Every print is two matching strips on one 4R (4 × 6 in) photo.</p>
+</div>
+</header>
+
+<main class="booth">
+<section class="stage" id="stage" aria-label="Photobooth">
+<div class="cam" id="cam">
+<video id="video" playsinline muted autoplay></video>
+<div id="tint" class="fill"></div>
+<canvas id="fx" class="fill"></canvas>
+<div id="nocam" class="nocam">
+<strong id="nocamHead">Warming up the camera</strong>
+<p id="nocamMsg">Allow the camera when your browser asks.</p>
+<div id="nocamHelp" hidden>
+<p>Use “Add photos” to snap with your phone camera or pick pictures. Filters, effects and frames work the same way.</p>
+<p style="margin-top:12px"><label for="file" class="btn pri">Add photos</label></p>
+</div>
+</div>
+<div id="count" class="count" hidden aria-live="assertive"></div>
+<div id="flash" class="flash"></div>
+</div>
+
+<div id="review" class="review" hidden>
+<img id="print" alt="Your 4R print: two matching photo strips side by side">
+<div class="acts">
+<button type="button" id="save4r" class="pri">Save 4R print</button>
+<button type="button" id="saveStrip">Save one strip</button>
+<button type="button" id="printBtn" class="printbtn">Print</button>
+<button type="button" id="again">New photos</button>
+</div>
+<p class="hint">Tap a photo below to retake it. Filter, effects, frame and words still change this print.</p>
+</div>
+
+<div id="shots" class="shots" aria-label="Photos in this strip"></div>
+
+<div id="go">
+<div class="go">
+<button type="button" id="start" class="pri">Take 4 photos</button>
+<label for="file" class="btn">Upload photos</label>
+<button type="button" id="full">Full screen</button>
+</div>
+<p class="hint">Press Space to start and Esc to stop. Tap any photo to retake it.</p>
+</div>
+<input id="file" class="vh" type="file" accept="image/*" multiple tabindex="-1" aria-hidden="true">
+</section>
+
+<aside class="panel" id="panel" aria-label="Photo settings">
+<fieldset>
+<legend>Photos per strip</legend>
+<div class="seg">
+<label class="opt"><input type="radio" name="count" id="c3" value="3"><span>3 photos</span></label>
+<label class="opt"><input type="radio" name="count" id="c4" value="4" checked><span>4 photos</span></label>
+<label class="opt"><input type="radio" name="count" id="c5" value="5"><span>5 photos</span></label>
+</div>
+<p class="note" id="countNote">Each 4R print holds two matching strips, 2 × 6 in each.</p>
+</fieldset>
+<fieldset>
+<legend>Filter</legend>
+<div class="grid" id="filters"></div>
+</fieldset>
+<fieldset>
+<legend>Effects</legend>
+<div class="chips" id="effects"></div>
+</fieldset>
+<fieldset>
+<legend>Frame</legend>
+<div class="frames" id="frames"></div>
+</fieldset>
+<fieldset>
+<legend>Words on the strip</legend>
+<div class="fields">
+<label class="field">Title<input type="text" id="title" value="Merry Christmas" maxlength="40"></label>
+<label class="field">Second line<input type="text" id="sub" maxlength="48"></label>
+</div>
+</fieldset>
+<fieldset>
+<legend>Countdown</legend>
+<div class="seg">
+<label class="opt"><input type="radio" name="timer" id="t3" value="3" checked><span>3 sec</span></label>
+<label class="opt"><input type="radio" name="timer" id="t5" value="5"><span>5 sec</span></label>
+<label class="opt"><input type="radio" name="timer" id="t10" value="10"><span>10 sec</span></label>
+</div>
+<div class="row chips">
+<label class="opt"><input type="checkbox" id="mirror" checked><span>Mirror like a selfie</span></label>
+<label class="opt"><input type="checkbox" id="sound" checked><span>Beeps and jingle</span></label>
+</div>
+<label class="field" id="camrow" style="margin-top:12px" hidden>Camera<select id="camsel"></select></label>
+</fieldset>
+</aside>
+</main>
+
+<section class="band galband" aria-labelledby="galH">
+<div class="inner">
+<div class="galhead"><h2 id="galH" class="big">Tonight’s prints</h2><span id="galCount"></span></div>
+<p id="galEmpty" class="muted">Finished prints collect here, kept in this browser, so you can save or print them again later.</p>
+<div id="gal" class="gal"></div>
+</div>
+</section>
+
+<footer class="band">
+<div class="inner">
+<h2 class="big">Printing and party setup</h2>
+<div class="facts">
+<div><b>4 × 6 in</b>4R photo paper (10 × 15 cm). Print at 100% or “actual size”, borderless.</div>
+<div><b>1200 × 1800 px</b>Every print is 300 DPI, so it stays sharp at full size.</div>
+<div><b>2 strips</b>Cut down the middle at the small marks for two 2 × 6 in strips: one to keep, one to share.</div>
+</div>
+<ol class="steps">
+<li>Open the photobooth on a laptop with a webcam in Chrome, Edge or Safari, and allow the camera.</li>
+<li>Set the title, frame and countdown, then press Full screen.</li>
+<li>Guests pick a filter and effects, then press Space or Take photos. Tap any photo to retake it.</li>
+</ol>
+</div>
+</footer>
+
+<div id="lb" class="lb" hidden role="dialog" aria-modal="true" aria-label="Saved print">
+<img id="lbimg" alt="Saved 4R print">
+<div class="acts">
+<button type="button" id="lbsave" class="pri">Save</button>
+<button type="button" id="lbprint" class="printbtn">Print</button>
+<button type="button" id="lbdel">Delete</button>
+<button type="button" id="lbclose">Close</button>
+</div>
+</div>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+<div id="printarea"><img id="printimg" alt=""></div>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const W = 600, H = 1800, TAU = Math.PI * 2;
+const DISPLAY = '"Mountains of Christmas", "Comic Sans MS", cursive';
+const BODY = 'Nunito, "Segoe UI", system-ui, sans-serif';
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const framed = (() => { try { return self !== top } catch (e) { return true } })();
+const mk = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c };
+const wait = ms => new Promise(r => setTimeout(r, ms));
+const rng = s => () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296 };
+const rgba = (hex, a) => { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16},${n >> 8 & 255},${n & 255},${a})` };
+
+/* ---------- Filters: CSS filter for the live preview, the same maths on pixels for the photo ---------- */
+const MAT = {
+  grayscale: a => { const i = 1 - a; return [.2126 + .7874 * i, .7152 - .7152 * i, .0722 - .0722 * i, .2126 - .2126 * i, .7152 + .2848 * i, .0722 - .0722 * i, .2126 - .2126 * i, .7152 - .7152 * i, .0722 + .9278 * i, 0, 0, 0] },
+  sepia: a => { const i = 1 - a; return [.393 + .607 * i, .769 - .769 * i, .189 - .189 * i, .349 - .349 * i, .686 + .314 * i, .168 - .168 * i, .272 - .272 * i, .534 - .534 * i, .131 + .869 * i, 0, 0, 0] },
+  saturate: s => [.213 + .787 * s, .715 - .715 * s, .072 - .072 * s, .213 - .213 * s, .715 + .285 * s, .072 - .072 * s, .213 - .213 * s, .715 - .715 * s, .072 + .928 * s, 0, 0, 0],
+  brightness: b => [b, 0, 0, 0, b, 0, 0, 0, b, 0, 0, 0],
+  contrast: c => { const o = .5 - .5 * c; return [c, 0, 0, 0, c, 0, 0, 0, c, o, o, o] }
+};
+const FILTERS = [
+  { id: 'none', name: 'Original', f: [] },
+  { id: 'candy', name: 'Candy cane', f: [['saturate', 1.4], ['contrast', 1.08], ['brightness', 1.03]] },
+  { id: 'cocoa', name: 'Hot cocoa', f: [['sepia', .38], ['saturate', 1.2], ['contrast', 1.05], ['brightness', 1.03]] },
+  { id: 'fire', name: 'Fireside', f: [['sepia', .2], ['saturate', 1.35], ['brightness', 1.06]], tint: 'rgba(255,140,40,.12)' },
+  { id: 'frost', name: 'Frosty', f: [['saturate', .7], ['brightness', 1.1], ['contrast', .95]], tint: 'rgba(150,200,255,.18)' },
+  { id: 'plum', name: 'Sugar plum', f: [['saturate', 1.1], ['brightness', 1.05], ['contrast', .97]], tint: 'rgba(255,110,170,.13)' },
+  { id: 'mistle', name: 'Mistletoe', f: [['saturate', 1.15], ['contrast', 1.05]], tint: 'rgba(40,150,90,.13)' },
+  { id: 'card', name: 'Old card', f: [['sepia', .55], ['contrast', 1.1], ['brightness', .96], ['saturate', .9]], tint: 'rgba(255,225,170,.08)' },
+  { id: 'bells', name: 'Silver bells', f: [['grayscale', 1], ['contrast', 1.15], ['brightness', 1.05]] },
+  { id: 'night', name: 'Silent night', f: [['grayscale', 1], ['contrast', 1.5], ['brightness', .9]] }
+];
+const css = F => F.f.map(([k, v]) => `${k}(${v})`).join(' ') || 'none';
+function filtered(src, F) {
+  const c = mk(src.width, src.height), x = c.getContext('2d', { willReadFrequently: true });
+  x.drawImage(src, 0, 0);
+  if (F.f.length) {
+    const d = x.getImageData(0, 0, c.width, c.height), a = d.data, ms = F.f.map(([k, v]) => MAT[k](v));
+    for (let i = 0; i < a.length; i += 4) {
+      let r = a[i] / 255, g = a[i + 1] / 255, b = a[i + 2] / 255;
+      for (const m of ms) {
+        const R = m[0] * r + m[1] * g + m[2] * b + m[9], G = m[3] * r + m[4] * g + m[5] * b + m[10], B = m[6] * r + m[7] * g + m[8] * b + m[11];
+        r = R < 0 ? 0 : R > 1 ? 1 : R; g = G < 0 ? 0 : G > 1 ? 1 : G; b = B < 0 ? 0 : B > 1 ? 1 : B;
+      }
+      a[i] = r * 255; a[i + 1] = g * 255; a[i + 2] = b * 255;
+    }
+    x.putImageData(d, 0, 0);
+  }
+  if (F.tint) { x.fillStyle = F.tint; x.fillRect(0, 0, c.width, c.height) }
+  return c;
+}
+
+/* ---------- Little drawings: snowflakes, stars, holly, light bulbs ---------- */
+function flake(x, cx, cy, r, col) {
+  x.save(); x.translate(cx, cy); x.strokeStyle = col; x.lineWidth = Math.max(1, r * .14); x.lineCap = 'round'; x.beginPath();
+  for (let k = 0; k < 6; k++) { x.rotate(Math.PI / 3); x.moveTo(0, 0); x.lineTo(0, -r); x.moveTo(0, -r * .55); x.lineTo(r * .24, -r * .78); x.moveTo(0, -r * .55); x.lineTo(-r * .24, -r * .78) }
+  x.stroke(); x.restore();
+}
+function star(x, cx, cy, r) { x.beginPath(); for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, q = i % 2 ? r * .24 : r; x.lineTo(cx + Math.sin(a) * q, cy - Math.cos(a) * q) } x.closePath(); x.fill() }
+function leaf(x, s) {
+  const ts = [.18, .42, .66, .86];
+  x.beginPath(); x.moveTo(0, 0); let py = 0;
+  for (const t of ts) { const y = -s * t, w = s * .3 * Math.sin(Math.PI * t); x.quadraticCurveTo(w * .45, (py + y) / 2, w, y); py = y }
+  x.quadraticCurveTo(s * .06, -s * .95, 0, -s); py = -s;
+  for (const t of [...ts].reverse()) { const y = -s * t, w = s * .3 * Math.sin(Math.PI * t); x.quadraticCurveTo(-w * .45, (py + y) / 2, -w, y); py = y }
+  x.quadraticCurveTo(-s * .06, -s * .05, 0, 0); x.closePath();
+}
+function holly(x, cx, cy, s, rot) {
+  x.save(); x.translate(cx, cy); x.rotate(rot || 0);
+  for (const a of [-1.15, 1.15, Math.PI]) {
+    x.save(); x.rotate(a); leaf(x, s);
+    const g = x.createLinearGradient(-s * .3, 0, s * .3, 0); g.addColorStop(0, '#34964f'); g.addColorStop(1, '#17592f');
+    x.fillStyle = g; x.fill(); x.strokeStyle = '#0d3a1f'; x.lineWidth = s * .035; x.stroke();
+    x.beginPath(); x.moveTo(0, -s * .1); x.lineTo(0, -s * .88); x.strokeStyle = 'rgba(210,245,200,.55)'; x.lineWidth = s * .03; x.stroke();
+    x.restore();
+  }
+  for (const [bx, by] of [[-.13, -.03], [.13, -.03], [0, .13]]) {
+    const r = s * .14, X = bx * s, Y = by * s;
+    x.beginPath(); x.arc(X, Y, r, 0, TAU); x.fillStyle = '#d3122f'; x.fill(); x.strokeStyle = '#7a0716'; x.lineWidth = s * .025; x.stroke();
+    x.beginPath(); x.arc(X - r * .35, Y - r * .35, r * .3, 0, TAU); x.fillStyle = 'rgba(255,255,255,.75)'; x.fill();
+  }
+  x.restore();
+}
+const BULBS = ['#ff3b4e', '#ffd34d', '#3ed17a', '#4fb3ff', '#ff8ad8'];
+function bulb(x, cx, cy, r, col, glow) {
+  if (glow > 0) { const g = x.createRadialGradient(cx, cy, 0, cx, cy, r * 3.6); g.addColorStop(0, rgba(col, .6 * glow)); g.addColorStop(1, rgba(col, 0)); x.fillStyle = g; x.fillRect(cx - r * 3.6, cy - r * 3.6, r * 7.2, r * 7.2) }
+  x.fillStyle = '#2b2b2b'; x.fillRect(cx - r * .42, cy - r * 1.55, r * .84, r * .62);
+  x.beginPath(); x.ellipse(cx, cy, r * .68, r, 0, 0, TAU); x.fillStyle = col; x.fill();
+  x.beginPath(); x.ellipse(cx - r * .24, cy - r * .3, r * .16, r * .34, 0, 0, TAU); x.fillStyle = 'rgba(255,255,255,.65)'; x.fill();
+}
+function garland(x, x0, x1, y, sag, loops, per, r, t, lw) {
+  const seg = (x1 - x0) / loops;
+  x.beginPath();
+  for (let k = 0; k < loops; k++) { x.moveTo(x0 + k * seg, y); x.quadraticCurveTo(x0 + (k + .5) * seg, y + sag * 2, x0 + (k + 1) * seg, y) }
+  x.strokeStyle = '#1d2a22'; x.lineWidth = lw; x.stroke();
+  let i = 0;
+  for (let k = 0; k < loops; k++) for (let j = 1; j <= per; j++) {
+    const u = j / (per + 1), bx = x0 + (k + u) * seg, by = y + sag * 4 * u * (1 - u);
+    bulb(x, bx, by + r * 1.5, r, BULBS[i % BULBS.length], t == null ? .8 : .55 + .45 * Math.sin(t * 2.6 + i * 1.9)); i++;
+  }
+}
+
+/* ---------- Effects: pure functions of time, so a photo keeps exactly what the preview showed ---------- */
+const R1 = rng(7);
+const SNOW = Array.from({ length: 70 }, () => ({ x: R1(), y: R1() * 1.1, r: .003 + R1() ** 2 * .011, v: .05 + R1() * .09, a: .01 + R1() * .025, f: .5 + R1(), p: R1() * TAU }));
+const GLOW = Array.from({ length: 14 }, (_, i) => { const side = i % 3; return { x: side === 0 ? R1() * .16 : side === 1 ? .84 + R1() * .16 : R1(), y: side === 2 ? .84 + R1() * .16 : R1(), r: .05 + R1() * .07, c: ['#ffcf5c', '#ff5a5f', '#ffe7a8', '#7be0a0'][i % 4], p: R1() * TAU } });
+const SPARK = Array.from({ length: 26 }, () => ({ x: R1(), y: R1(), s: .015 + R1() * .03, f: 1.5 + R1() * 2, p: R1() * TAU }));
+const FROST = Array.from({ length: 16 }, () => { const cx = R1() < .5 ? 0 : 1, cy = R1() < .5 ? 0 : 1; return { x: Math.abs(cx - R1() * .22), y: Math.abs(cy - R1() * .28), r: .02 + R1() * .045 } });
+const PHRASES = ['Ho ho ho!', 'Merry & bright', 'Let it snow!', 'Jingle all the way', 'Fa la la la la', 'Sleigh all day', 'Elf mode: on', 'Naughty or nice?', 'Cheers!', 'Feliz Navidad!'];
+const EFFECTS = [
+  { id: 'frost', name: 'Frosted window', draw(x, w, h) {
+    const m = Math.hypot(w, h) / 2, g = x.createRadialGradient(w / 2, h / 2, m * .55, w / 2, h / 2, m);
+    g.addColorStop(0, 'rgba(235,245,255,0)'); g.addColorStop(1, 'rgba(235,245,255,.9)'); x.fillStyle = g; x.fillRect(0, 0, w, h);
+    const u = Math.min(w, h); for (const p of FROST) flake(x, p.x * w, p.y * h, p.r * u * 1.8, 'rgba(255,255,255,.8)');
+  } },
+  { id: 'glow', name: 'Twinkle glow', draw(x, w, h, t) {
+    for (const p of GLOW) {
+      const cx = p.x * w, cy = (p.y + .015 * Math.sin(t * .5 + p.p)) * h, r = p.r * w, a = .28 + .18 * Math.sin(t * 1.4 + p.p);
+      const g = x.createRadialGradient(cx, cy, r * .2, cx, cy, r); g.addColorStop(0, rgba(p.c, a)); g.addColorStop(.75, rgba(p.c, a * .7)); g.addColorStop(1, rgba(p.c, 0));
+      x.fillStyle = g; x.beginPath(); x.arc(cx, cy, r, 0, TAU); x.fill();
+    }
+  } },
+  { id: 'snow', name: 'Snowfall', draw(x, w, h, t) {
+    x.fillStyle = 'rgba(255,255,255,.88)';
+    for (const p of SNOW) {
+      const cx = (p.x + p.a * Math.sin(t * p.f + p.p)) * w, cy = ((p.y + p.v * t) % 1.1 - .05) * h, r = p.r * w;
+      if (p.r > .01) flake(x, cx, cy, r * 1.5, 'rgba(255,255,255,.92)'); else { x.beginPath(); x.arc(cx, cy, r, 0, TAU); x.fill() }
+    }
+  } },
+  { id: 'sparkle', name: 'Gold sparkles', draw(x, w, h, t) {
+    const u = Math.min(w, h);
+    for (const p of SPARK) {
+      const k = Math.sin(t * p.f + p.p); if (k <= 0) continue;
+      const cx = p.x * w, cy = p.y * h, r = p.s * u * k;
+      x.fillStyle = 'rgba(255,215,106,.95)'; star(x, cx, cy, r * 1.6); x.fillStyle = 'rgba(255,255,255,.95)'; star(x, cx, cy, r * .7);
+    }
+  } },
+  { id: 'lights', name: 'Fairy lights', draw(x, w, h, t) { const u = Math.min(w, h); garland(x, -w * .02, w * 1.02, -u * .01, u * .09, 3, 4, u * .03, t, Math.max(1.5, u * .008)) } },
+  { id: 'holly', name: 'Holly corners', draw(x, w, h) { const s = Math.min(w, h) * .2; holly(x, s * .6, s * .6, s, 2.36); holly(x, w - s * .6, h - s * .6, s, -.78) } },
+  { id: 'bubble', name: 'Speech bubble', draw(x, w, h, t) {
+    const txt = PHRASES[Math.floor(t / 4) % PHRASES.length], fs = Math.round(h * .07 + w * .02);
+    x.font = `800 ${fs}px ${BODY}`;
+    const pw = x.measureText(txt).width + fs * 1.1, ph = fs * 1.7, bx = w - pw - w * .05, by = h * .07;
+    x.beginPath(); if (x.roundRect) x.roundRect(bx, by, pw, ph, ph / 2); else x.rect(bx, by, pw, ph);
+    x.moveTo(bx + pw * .3, by + ph - 1); x.lineTo(bx + pw * .16, by + ph + fs * .8); x.lineTo(bx + pw * .46, by + ph - 1);
+    x.lineWidth = Math.max(3, fs * .2); x.strokeStyle = '#c3132f'; x.stroke(); x.fillStyle = '#fff'; x.fill();
+    x.fillStyle = '#c3132f'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(txt, bx + pw / 2, by + ph / 2 + fs * .04);
+  } }
+];
+const FX_ORDER = ['snow', 'lights', 'glow', 'sparkle', 'holly', 'frost', 'bubble'];
+function drawFx(x, w, h, t, set) { for (const e of EFFECTS) if (set.has(e.id)) { x.save(); e.draw(x, w, h, t); x.restore() } }
+
+/* ---------- Strip frames: each strip is 2 x 6 in = 600 x 1800 px at 300 DPI ---------- */
+function layout(n) {
+  const m = 36, top = 36, gap = n === 5 ? 20 : 24, foot = { 3: 300, 4: 270, 5: 230 }[n], w = W - 2 * m, h = Math.floor((H - top - foot - (n - 1) * gap) / n);
+  return { n, m, top, gap, w, h, fy: top + n * h + (n - 1) * gap };
+}
+const boxes = (l, f) => { for (let i = 0; i < l.n; i++) f(l.m, l.top + i * (l.h + l.gap)) };
+const decoY = l => l.fy + (H - l.fy) * .2;
+function orn(x, l, col) { const y = decoY(l), cx = W / 2; x.strokeStyle = col; x.lineWidth = 2; x.beginPath(); x.moveTo(cx - 150, y); x.lineTo(cx - 36, y); x.moveTo(cx + 36, y); x.lineTo(cx + 150, y); x.stroke(); x.fillStyle = col; star(x, cx, y, 24) }
+function wavy(x, i, amp, per) {
+  x.beginPath();
+  const seg = (x0, y0, x1, y1, nx, ny) => { const k = Math.max(1, Math.round(Math.hypot(x1 - x0, y1 - y0) / per)), m = k * 12; for (let j = 0; j <= m; j++) { const u = j / m, s = Math.sin(u * k * TAU) * amp; x.lineTo(x0 + (x1 - x0) * u + nx * s, y0 + (y1 - y0) * u + ny * s) } };
+  seg(i, i, W - i, i, 0, 1); seg(W - i, i, W - i, H - i, -1, 0); seg(W - i, H - i, i, H - i, 0, -1); seg(i, H - i, i, i, 1, 0);
+  x.closePath(); x.stroke();
+}
+const FRAMES = [
+  { id: 'candy', name: 'Candy cane', ink: '#c3132f', sub: '#1d5a3c', cut: 'rgba(0,0,0,.35)',
+    bg(x) { x.fillStyle = '#fffaf4'; x.fillRect(0, 0, W, H) },
+    fg(x, l) {
+      x.save(); x.beginPath(); x.rect(0, 0, W, H); x.rect(16, 16, W - 32, H - 32); x.clip('evenodd');
+      x.fillStyle = '#fff'; x.fillRect(0, 0, W, H); x.translate(W / 2, H / 2); x.rotate(-Math.PI / 4); x.fillStyle = '#d0142f';
+      for (let i = -1400; i < 1400; i += 40) x.fillRect(i, -1400, 20, 2800);
+      x.restore();
+      x.strokeStyle = '#c3132f'; x.lineWidth = 3; boxes(l, (X, Y) => x.strokeRect(X, Y, l.w, l.h));
+      holly(x, W / 2, decoY(l) + 6, 40, 0);
+    } },
+  { id: 'pine', name: 'Evergreen', ink: '#f3c552', sub: '#fff7ec', cut: 'rgba(255,255,255,.55)',
+    bg(x) {
+      const g = x.createRadialGradient(W / 2, H * .45, 100, W / 2, H * .45, H * .7); g.addColorStop(0, '#1b5a43'); g.addColorStop(1, '#0d3326'); x.fillStyle = g; x.fillRect(0, 0, W, H);
+      const r = rng(11); for (let i = 0; i < 46; i++) flake(x, r() * W, r() * H, 6 + r() * 12, 'rgba(255,255,255,.16)');
+    },
+    fg(x, l) { x.strokeStyle = '#f3c552'; x.lineWidth = 2; boxes(l, (X, Y) => x.strokeRect(X - 8, Y - 8, l.w + 16, l.h + 16)); orn(x, l, '#f3c552') } },
+  { id: 'berry', name: 'Cranberry', ink: '#fff7ec', sub: '#f3c552', cut: 'rgba(255,255,255,.55)',
+    bg(x) { x.fillStyle = '#8e1328'; x.fillRect(0, 0, W, H); const r = rng(5); x.fillStyle = 'rgba(255,255,255,.07)'; for (let i = 0; i < 160; i++) { x.beginPath(); x.arc(r() * W, r() * H, 2 + r() * 4, 0, TAU); x.fill() } },
+    fg(x, l) { x.strokeStyle = '#fff7ec'; x.lineWidth = 8; boxes(l, (X, Y) => x.strokeRect(X - 4, Y - 4, l.w + 8, l.h + 8)); garland(x, 40, W - 40, l.fy + 12, 22, 2, 4, 9, null, 2.5) } },
+  { id: 'snowy', name: 'Snow day', ink: '#b3122c', sub: '#2f557a', cut: 'rgba(0,0,0,.3)',
+    bg(x) { const g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#d6e8f6'); g.addColorStop(1, '#f6fbff'); x.fillStyle = g; x.fillRect(0, 0, W, H); const r = rng(3); for (let i = 0; i < 40; i++) flake(x, r() * W, r() * H, 7 + r() * 14, 'rgba(120,170,215,.35)') },
+    fg(x, l) {
+      x.strokeStyle = '#fff'; x.lineWidth = 7; boxes(l, (X, Y) => x.strokeRect(X - 3.5, Y - 3.5, l.w + 7, l.h + 7));
+      x.fillStyle = '#fff'; x.beginPath(); x.moveTo(0, H); x.lineTo(0, H - 26); x.bezierCurveTo(120, H - 50, 220, H - 10, 330, H - 30); x.bezierCurveTo(430, H - 48, 520, H - 22, W, H - 38); x.lineTo(W, H); x.closePath(); x.fill();
+      flake(x, W / 2, decoY(l), 26, '#5b8fc0');
+    } },
+  { id: 'ginger', name: 'Gingerbread', ink: '#fff7ec', sub: '#ffdcb5', cut: 'rgba(255,255,255,.55)',
+    bg(x) { x.fillStyle = '#94552f'; x.fillRect(0, 0, W, H); const r = rng(9); x.fillStyle = 'rgba(60,25,8,.18)'; for (let i = 0; i < 500; i++) { x.beginPath(); x.arc(r() * W, r() * H, 1 + r() * 2.2, 0, TAU); x.fill() } },
+    fg(x, l) {
+      x.strokeStyle = '#fffaf2'; x.lineCap = 'round'; x.lineJoin = 'round'; x.lineWidth = 6; wavy(x, 16, 5, 34);
+      x.lineWidth = 5; boxes(l, (X, Y) => x.strokeRect(X - 6, Y - 6, l.w + 12, l.h + 12));
+      ['#d3122f', '#fffaf2', '#2f8a4c'].forEach((c, i) => { x.beginPath(); x.arc(W / 2 + (i - 1) * 46, decoY(l), 13, 0, TAU); x.fillStyle = c; x.fill() });
+    } }
+];
+function words(x, l, fr, title, sub) {
+  const F = H - l.fy, cx = W / 2, max = l.w - 10;
+  x.textAlign = 'center'; x.textBaseline = 'middle';
+  let fs = Math.min(96, F * .36); x.font = `700 ${fs}px ${DISPLAY}`;
+  const tw = x.measureText(title).width; if (tw > max) { fs *= max / tw; x.font = `700 ${fs}px ${DISPLAY}` }
+  x.fillStyle = fr.ink; x.fillText(title, cx, l.fy + F * .53);
+  if (!sub) return;
+  let ss = Math.min(30, F * .12); x.font = `800 ${ss}px ${BODY}`;
+  const sw = x.measureText(sub).width; if (sw > max) { ss *= max / sw; x.font = `800 ${ss}px ${BODY}` }
+  x.fillStyle = fr.sub; x.fillText(sub, cx, l.fy + F * .8);
+}
+function strip(n, fr, imgs, title, sub) {
+  const l = layout(n), c = mk(W, H), x = c.getContext('2d');
+  fr.bg(x, l);
+  imgs.forEach((im, i) => { const Y = l.top + i * (l.h + l.gap); if (im) x.drawImage(im, l.m, Y, l.w, l.h); else { x.fillStyle = 'rgba(128,128,128,.3)'; x.fillRect(l.m, Y, l.w, l.h) } });
+  x.save(); fr.fg(x, l); x.restore();
+  words(x, l, fr, title, sub);
+  return c;
+}
+function sheet(st, fr) {
+  const c = mk(W * 2, H), x = c.getContext('2d');
+  x.drawImage(st, 0, 0); x.drawImage(st, W, 0);
+  x.fillStyle = fr.cut; x.fillRect(W - 1, 0, 2, 22); x.fillRect(W - 1, H - 22, 2, 22);
+  return c;
+}
+function sample(w, h) {
+  const c = mk(w, h), x = c.getContext('2d'), g = x.createLinearGradient(0, 0, w, h), u = Math.min(w, h), cx = w / 2;
+  g.addColorStop(0, '#c23b3b'); g.addColorStop(1, '#f0b44c'); x.fillStyle = g; x.fillRect(0, 0, w, h);
+  x.fillStyle = '#1f6b3a'; x.beginPath(); x.ellipse(cx, h + u * .12, u * .45, u * .45, 0, 0, TAU); x.fill();
+  x.fillStyle = '#f1c7a5'; x.beginPath(); x.arc(cx, h * .6, u * .2, 0, TAU); x.fill();
+  x.fillStyle = '#3a1a12'; x.beginPath(); x.arc(cx - u * .07, h * .58, u * .022, 0, TAU); x.arc(cx + u * .07, h * .58, u * .022, 0, TAU); x.fill();
+  x.fillStyle = '#d3122f'; x.beginPath(); x.moveTo(cx - u * .21, h * .47); x.quadraticCurveTo(cx + u * .02, h * .08, cx + u * .3, h * .3); x.lineTo(cx + u * .2, h * .47); x.closePath(); x.fill();
+  x.fillStyle = '#fff'; x.fillRect(cx - u * .24, h * .44, u * .48, u * .08); x.beginPath(); x.arc(cx + u * .3, h * .3, u * .055, 0, TAU); x.fill();
+  return c;
+}
+
+/* ---------- Saving: 300 DPI JPEG, gallery kept in this browser ---------- */
+async function jpeg(c) {
+  const b = await new Promise(r => c.toBlob(r, 'image/jpeg', .95));
+  const a = new Uint8Array(await b.arrayBuffer());
+  if (a[2] === 0xFF && a[3] === 0xE0 && a[6] === 0x4A && a[7] === 0x46 && a[8] === 0x49 && a[9] === 0x46) { a[13] = 1; a[14] = 1; a[15] = 44; a[16] = 1; a[17] = 44 }
+  return new Blob([a], { type: 'image/jpeg' });
+}
+const DB = (() => {
+  let p = null;
+  const open = () => p || (p = new Promise((res, rej) => { const r = indexedDB.open('christmas-photobooth', 1); r.onupgradeneeded = () => r.result.createObjectStore('prints', { keyPath: 'id' }); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error) }));
+  const run = (mode, fn) => open().then(db => new Promise((res, rej) => { const t = db.transaction('prints', mode), q = fn(t.objectStore('prints')); t.oncomplete = () => res(q.result); t.onerror = () => rej(t.error) }));
+  return { put: o => run('readwrite', s => s.put(o)), del: id => run('readwrite', s => s.delete(id)), all: () => run('readonly', s => s.getAll()) };
+})();
+let dl = null;
+try { const u = window.claude && window.claude.use && window.claude.use('downloads'); if (u && u.then) u.then(d => { dl = d }, () => { }) } catch (e) { }
+const stamp = () => { const d = new Date(), p = v => String(v).padStart(2, '0'); return `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}` };
+const fname = k => `christmas-photobooth-${k}-${stamp()}.jpg`;
+let tt = 0;
+function toast(m) { const t = $('toast'); t.textContent = m; t.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('on'), 3800) }
+async function save(blob, name) {
+  if (!blob) return;
+  if (dl) {
+    try { await dl.save({ filename: name, data: blob }); toast('Saved ' + name) }
+    catch (e) { if (!e || e.code !== 'declined') toast('Saving is blocked here. Long-press or right-click the print to save it.') }
+    return;
+  }
+  const a = document.createElement('a'), u = URL.createObjectURL(blob);
+  a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 5000);
+  toast(framed ? 'If nothing downloaded, long-press or right-click the print to save it.' : 'Saved ' + name);
+}
+function printBlob(b) {
+  const im = $('printimg'), u = URL.createObjectURL(b);
+  im.onload = () => { window.print(); setTimeout(() => URL.revokeObjectURL(u), 60000) };
+  im.src = u;
+}
+
+/* ---------- State ---------- */
+const S = { n: 4, filter: FILTERS[1], fx: new Set(['snow', 'lights']), frame: FRAMES[0], timer: 3, mirror: true, sound: true, shots: [], mode: 'live', busy: false, stop: false, live: null, stream: null, sid: 0, ver: 0, blob: null, sblob: null, pickSlot: null, gal: [], lb: null, t0: 10 };
+let mem = [];
+const video = $('video'), fx = $('fx'), fxc = fx.getContext('2d');
+const SAMPLE = sample(400, 300);
+const now = () => reduce ? S.t0 : performance.now() / 1000;
+const full = () => Array.from({ length: S.n }, (_, i) => S.shots[i]).every(Boolean);
+const title = () => $('title').value.trim() || 'Merry Christmas';
+const subline = () => $('sub').value.trim();
+
+/* ---------- Build the panel ---------- */
+$('filters').innerHTML = FILTERS.map(F => `<label class="opt card"><input type="radio" name="filter" id="f-${F.id}" value="${F.id}"${F === S.filter ? ' checked' : ''}><span><i class="ft"><img class="fthumb" alt="" style="filter:${css(F)}"><b style="background:${F.tint || 'transparent'}"></b></i>${F.name}</span></label>`).join('');
+$('effects').innerHTML = FX_ORDER.map(id => EFFECTS.find(e => e.id === id)).map(e => `<label class="opt"><input type="checkbox" name="fx" id="e-${e.id}" value="${e.id}"${S.fx.has(e.id) ? ' checked' : ''}><span>${e.name}</span></label>`).join('');
+$('frames').innerHTML = FRAMES.map(f => `<label class="opt"><input type="radio" name="frame" id="r-${f.id}" value="${f.id}"${f === S.frame ? ' checked' : ''}><span><img class="frthumb" data-id="${f.id}" alt="">${f.name}</span></label>`).join('');
+
+/* ---------- Views ---------- */
+function shotImg(s) {
+  if (s.fid !== S.filter.id) { s.f = filtered(s.raw, S.filter); s.fid = S.filter.id }
+  const c = mk(s.raw.width, s.raw.height), x = c.getContext('2d');
+  x.drawImage(s.f, 0, 0); drawFx(x, c.width, c.height, s.t, S.fx);
+  return c;
+}
+function renderShots() {
+  const box = $('shots'), rv = S.mode === 'review';
+  box.style.setProperty('--n', S.n);
+  box.innerHTML = Array.from({ length: S.n }, (_, i) => `<button type="button" class="slot${S.shots[i] ? ' full' : ''}" data-i="${i}" aria-label="Photo ${i + 1}${S.shots[i] ? ', retake' : ', take'}"><span>${i + 1}</span>${S.shots[i] ? '<canvas></canvas>' : ''}${rv ? '<em>Retake</em>' : ''}</button>`).join('');
+  box.querySelectorAll('canvas').forEach(cv => { const im = shotImg(S.shots[+cv.parentNode.dataset.i]); cv.width = im.width / 2; cv.height = im.height / 2; cv.getContext('2d').drawImage(im, 0, 0, cv.width, cv.height) });
+}
+function updStart() { $('start').textContent = S.busy ? 'Stop' : S.live === false ? `Add ${S.n} photos` : `Take ${S.n} photos` }
+function lock() {
+  const off = S.busy || S.mode === 'review';
+  document.querySelectorAll('[name=count]').forEach(r => { r.disabled = off });
+  $('countNote').textContent = S.mode === 'review' ? 'Press New photos to change how many photos a strip holds.' : 'Each 4R print holds two matching strips, 2 × 6 in each.';
+  updStart();
+}
+function setMode(m) {
+  S.mode = m;
+  $('cam').hidden = m !== 'live'; $('go').hidden = m !== 'live'; $('review').hidden = m !== 'review';
+  lock(); renderShots();
+}
+function setN(n) {
+  S.n = n; S.shots = []; S.sid = 0;
+  const l = layout(n); document.documentElement.style.setProperty('--ar', `${l.w}/${l.h}`);
+  lock(); renderShots();
+}
+function applyLook() {
+  video.style.filter = css(S.filter);
+  $('tint').style.background = S.filter.tint || 'transparent';
+  $('cam').classList.toggle('mir', S.mirror);
+  refresh();
+}
+let raf = 0;
+function refresh() { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => { renderShots(); if (S.mode === 'review' && full()) compose() }) }
+async function compose() {
+  const k = ++S.ver, st = strip(S.n, S.frame, Array.from({ length: S.n }, (_, i) => shotImg(S.shots[i])), title(), subline()), sh = sheet(st, S.frame);
+  const [b, sb] = await Promise.all([jpeg(sh), jpeg(st)]);
+  if (k !== S.ver) return;
+  S.blob = b; S.sblob = sb;
+  const im = $('print'), u = URL.createObjectURL(b);
+  if (im.dataset.u) URL.revokeObjectURL(im.dataset.u);
+  im.src = u; im.dataset.u = u;
+  keep();
+}
+function review() { if (!S.sid) S.sid = Date.now(); setMode('review'); $('review').scrollIntoView({ block: 'nearest', behavior: reduce ? 'auto' : 'smooth' }); thumbsFrom(S.shots[0].raw, false); refresh(); tune() }
+
+/* ---------- Thumbnails ---------- */
+const thumbC = mk(120, 90);
+function thumbsFrom(src, mir) {
+  const w = src.videoWidth || src.width, h = src.videoHeight || src.height; if (!w || !h) return;
+  const x = thumbC.getContext('2d'), a = 4 / 3; let sw = w, sh = h;
+  if (w / h > a) sw = h * a; else sh = w / a;
+  x.save(); if (mir) { x.translate(120, 0); x.scale(-1, 1) }
+  x.drawImage(src, (w - sw) / 2, (h - sh) / 2, sw, sh, 0, 0, 120, 90); x.restore();
+  const u = thumbC.toDataURL('image/jpeg', .75);
+  document.querySelectorAll('.fthumb').forEach(i => { i.src = u });
+}
+function frameThumbs() {
+  const sm = sample(528, 355);
+  document.querySelectorAll('.frthumb').forEach(im => {
+    const fr = FRAMES.find(f => f.id === im.dataset.id), sh = sheet(strip(4, fr, [sm, sm, sm, sm], title(), subline()), fr), c = mk(160, 240);
+    c.getContext('2d').drawImage(sh, 0, 0, 160, 240); im.src = c.toDataURL('image/jpeg', .85);
+  });
+}
+const thumbTimer = setInterval(() => { if (S.live && S.mode === 'live' && !S.busy && video.videoWidth) thumbsFrom(video, S.mirror) }, 1500);
+
+/* ---------- Live effects layer ---------- */
+function sizeFx() { const r = fx.getBoundingClientRect(), d = Math.min(2, devicePixelRatio || 1); fx.width = Math.max(1, Math.round(r.width * d)); fx.height = Math.max(1, Math.round(r.height * d)) }
+const fxObs = new ResizeObserver(sizeFx); fxObs.observe(fx);
+function loop() { if (S.mode === 'live') { fxc.clearRect(0, 0, fx.width, fx.height); drawFx(fxc, fx.width, fx.height, now(), S.fx) } requestAnimationFrame(loop) }
+
+/* ---------- Sound ---------- */
+let ac = null;
+function audio() { if (!S.sound) return; try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); ac.resume() } catch (e) { ac = null } }
+function tone(f, d) {
+  if (!S.sound || !ac) return;
+  try { const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime; o.type = 'triangle'; o.frequency.value = f; g.gain.setValueAtTime(.2, t); g.gain.exponentialRampToValueAtTime(.001, t + d); o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + d + .02) } catch (e) { }
+}
+function shutter() {
+  if (!S.sound || !ac) return;
+  try {
+    const n = Math.floor(ac.sampleRate * .18), b = ac.createBuffer(1, n, ac.sampleRate), d = b.getChannelData(0);
+    for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n) ** 3;
+    const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
+    f.type = 'bandpass'; f.frequency.value = 2600; g.gain.value = .6; s.buffer = b; s.connect(f); f.connect(g); g.connect(ac.destination); s.start();
+  } catch (e) { }
+}
+function tune() { [[0, .16], [.18, .16], [.36, .42]].forEach(([d, l]) => setTimeout(() => tone(659, l), d * 1000)) }
+
+/* ---------- Taking photos ---------- */
+function grab(src, sw, sh, mirror) {
+  const l = layout(S.n), c = mk(l.w, l.h), x = c.getContext('2d'), a = l.w / l.h;
+  let w = sw, h = sh; if (sw / sh > a) w = sh * a; else h = sw / a;
+  if (mirror) { x.translate(l.w, 0); x.scale(-1, 1) }
+  x.drawImage(src, (sw - w) / 2, (sh - h) / 2, w, h, 0, 0, l.w, l.h);
+  return c;
+}
+function flash() { const f = $('flash'); f.classList.remove('on'); void f.offsetWidth; f.classList.add('on') }
+async function countdown(sec, label) {
+  const el = $('count'); el.hidden = false;
+  for (let s = sec; s > 0 && !S.stop; s--) {
+    el.innerHTML = `<b>${s}</b><small>${label}</small>`;
+    el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop');
+    tone(s === 1 ? 990 : 660, .14);
+    for (let k = 0; k < 10 && !S.stop; k++) await wait(100);
+  }
+  el.hidden = true;
+}
+async function run(list) {
+  if (S.busy || !S.live) return;
+  S.busy = true; S.stop = false; setMode('live');
+  $('cam').scrollIntoView({ block: 'nearest', behavior: reduce ? 'auto' : 'smooth' });
+  for (let k = 0; k < list.length && !S.stop; k++) {
+    const i = list[k];
+    await countdown(k === 0 ? S.timer : Math.min(S.timer, 3), list.length > 1 ? `Photo ${k + 1} of ${list.length}` : `Photo ${i + 1}`);
+    if (S.stop || !video.videoWidth) break;
+    S.shots[i] = { raw: grab(video, video.videoWidth, video.videoHeight, S.mirror), t: now(), fid: null };
+    if (reduce) S.t0 += 4.3;
+    flash(); shutter(); renderShots();
+    await wait(700);
+  }
+  $('count').hidden = true; S.busy = false; lock();
+  if (full()) review();
+}
+function pick(i) { S.pickSlot = i; $('file').click() }
+function retake(i) { audio(); if (S.live) run([i]); else pick(i) }
+async function addFiles(files) {
+  let slot = S.pickSlot; S.pickSlot = null;
+  for (const f of files) {
+    let i = slot; slot = null;
+    if (i == null) { i = -1; for (let k = 0; k < S.n; k++) if (!S.shots[k]) { i = k; break } }
+    if (i < 0) { S.shots = []; S.sid = 0; i = 0 }
+    try {
+      const u = URL.createObjectURL(f), im = new Image(); im.src = u; await im.decode();
+      S.shots[i] = { raw: grab(im, im.naturalWidth, im.naturalHeight, false), t: now(), fid: null };
+      URL.revokeObjectURL(u); if (reduce) S.t0 += 4.3;
+    } catch (e) { toast('That file could not be opened as a photo.') }
+  }
+  const first = S.shots.find(Boolean); if (first) thumbsFrom(first.raw, false);
+  if (full()) review(); else setMode('live');
+}
+
+/* ---------- Camera ---------- */
+function noCam(head, msg) {
+  S.live = false; $('nocamHead').textContent = head; $('nocamMsg').textContent = msg;
+  $('nocamHelp').hidden = false; $('nocam').hidden = false; updStart();
+}
+async function startCam(id) {
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return noCam('Add your photos', framed ? 'The live camera is blocked inside this preview window.' : 'This browser cannot reach a camera on this page.');
+  try {
+    if (S.stream) S.stream.getTracks().forEach(t => t.stop());
+    const v = { width: { ideal: 1920 }, height: { ideal: 1080 } };
+    if (id) v.deviceId = { exact: id }; else v.facingMode = 'user';
+    let st;
+    try { st = await navigator.mediaDevices.getUserMedia({ video: v, audio: false }) }
+    catch (e) { if (!id) throw e; st = await navigator.mediaDevices.getUserMedia({ video: true, audio: false }) }
+    S.stream = st; video.srcObject = st;
+    try { await video.play() } catch (e) { }
+    S.live = true; $('nocam').hidden = true; updStart();
+    const cams = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'videoinput');
+    const tr = st.getVideoTracks()[0], cur = tr && tr.getSettings ? tr.getSettings().deviceId : '', sel = $('camsel');
+    sel.textContent = '';
+    cams.forEach((c, i) => { const o = new Option(c.label || `Camera ${i + 1}`, c.deviceId); o.selected = c.deviceId === cur; sel.add(o) });
+    $('camrow').hidden = cams.length < 2;
+  } catch (e) {
+    const n = e && e.name;
+    if (framed) noCam('Add your photos', 'The live camera is blocked inside this preview window.');
+    else if (n === 'NotAllowedError' || n === 'SecurityError') noCam('Camera is turned off', 'Allow the camera from the icon in the address bar, then reload. Or add photos instead.');
+    else noCam('No camera found', 'Plug in a webcam and reload, or add photos instead.');
+  }
+}
+
+/* ---------- Gallery ---------- */
+const when = id => new Date(id).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+let kt = 0;
+function keep() {
+  clearTimeout(kt);
+  kt = setTimeout(async () => {
+    if (!S.blob || !S.sid) return;
+    const rec = { id: S.sid, blob: S.blob, n: S.n };
+    try { await DB.put(rec) } catch (e) { mem = mem.filter(r => r.id !== rec.id).concat(rec) }
+    gallery();
+  }, 700);
+}
+async function gallery() {
+  let all = mem.slice();
+  try { all = (await DB.all()).concat(mem) } catch (e) { }
+  all.sort((a, b) => b.id - a.id);
+  const box = $('gal');
+  box.querySelectorAll('img').forEach(i => URL.revokeObjectURL(i.src));
+  box.innerHTML = all.map(r => `<button type="button" class="gi" data-id="${r.id}"><img alt="Print from ${when(r.id)}"><span>${when(r.id)} · ${r.n} photos</span></button>`).join('');
+  box.querySelectorAll('img').forEach((im, i) => { im.src = URL.createObjectURL(all[i].blob) });
+  S.gal = all;
+  $('galCount').textContent = all.length ? `${all.length} print${all.length > 1 ? 's' : ''} saved in this browser` : '';
+  $('galEmpty').hidden = all.length > 0;
+}
+let delArm = 0;
+function lightbox(r) {
+  S.lb = r; delArm = 0; $('lbdel').textContent = 'Delete';
+  const im = $('lbimg'); if (im.dataset.u) URL.revokeObjectURL(im.dataset.u);
+  im.src = im.dataset.u = URL.createObjectURL(r.blob);
+  $('lb').hidden = false; $('lbclose').focus();
+}
+
+/* ---------- Events ---------- */
+$('panel').addEventListener('change', e => {
+  const t = e.target;
+  if (t.name === 'filter') S.filter = FILTERS.find(F => F.id === t.value) || FILTERS[0];
+  else if (t.name === 'fx') { if (t.checked) S.fx.add(t.value); else S.fx.delete(t.value) }
+  else if (t.name === 'frame') S.frame = FRAMES.find(F => F.id === t.value) || FRAMES[0];
+  else if (t.name === 'count') { if (!S.busy && S.mode !== 'review') setN(+t.value) }
+  else if (t.name === 'timer') S.timer = +t.value;
+  else if (t.id === 'mirror') S.mirror = t.checked;
+  else if (t.id === 'sound') { S.sound = t.checked; audio() }
+  else if (t.id === 'camsel') { startCam(t.value); return }
+  applyLook();
+});
+$('panel').addEventListener('input', e => { if (e.target.id === 'title' || e.target.id === 'sub') refresh() });
+$('start').addEventListener('click', () => {
+  if (S.busy) { S.stop = true; return }
+  audio();
+  if (S.live === null) { toast('Waiting for the camera. Allow it when your browser asks.'); return }
+  if (S.live) { S.shots = []; S.sid = 0; renderShots(); run([...Array(S.n).keys()]) } else pick(null);
+});
+$('shots').addEventListener('click', e => { const b = e.target.closest('.slot'); if (b && !S.busy) retake(+b.dataset.i) });
+$('file').addEventListener('change', e => { const f = [...e.target.files]; e.target.value = ''; if (f.length) addFiles(f) });
+$('save4r').addEventListener('click', () => save(S.blob, fname('4R-print')));
+$('saveStrip').addEventListener('click', () => save(S.sblob, fname('strip')));
+$('printBtn').addEventListener('click', () => S.blob && printBlob(S.blob));
+$('again').addEventListener('click', () => { S.shots = []; S.sid = 0; S.blob = S.sblob = null; setMode('live') });
+$('full').addEventListener('click', () => { if (document.fullscreenElement) document.exitFullscreen(); else { const p = document.documentElement.requestFullscreen(); if (p && p.catch) p.catch(() => toast('Full screen is not allowed here.')) } });
+$('gal').addEventListener('click', e => { const b = e.target.closest('.gi'); if (b) { const r = S.gal.find(g => g.id === +b.dataset.id); if (r) lightbox(r) } });
+$('lbsave').addEventListener('click', () => S.lb && save(S.lb.blob, fname('4R-print')));
+$('lbprint').addEventListener('click', () => S.lb && printBlob(S.lb.blob));
+$('lbclose').addEventListener('click', () => { $('lb').hidden = true });
+$('lbdel').addEventListener('click', async () => {
+  if (!S.lb) return;
+  if (Date.now() - delArm > 3000) { delArm = Date.now(); $('lbdel').textContent = 'Tap again to delete'; return }
+  const id = S.lb.id; mem = mem.filter(r => r.id !== id);
+  try { await DB.del(id) } catch (e) { }
+  if (id === S.sid) S.sid = Date.now();
+  $('lb').hidden = true; gallery();
+});
+addEventListener('keydown', e => {
+  if (e.key === 'Escape') { if (!$('lb').hidden) $('lb').hidden = true; else if (S.busy) S.stop = true; return }
+  const t = e.target;
+  if (t.closest && t.closest('input[type=text],input[type=checkbox],select,textarea,button,a,label.btn')) return;
+  if ((e.code === 'Space' || e.key === 'Enter') && S.mode === 'live' && $('lb').hidden) { e.preventDefault(); $('start').click() }
+});
+
+/* ---------- Start ---------- */
+$('sub').value = new Date().toLocaleDateString(undefined, { month: 'long', day: 'numeric', year: 'numeric' });
+if (framed) document.querySelectorAll('.printbtn').forEach(b => { b.hidden = true });
+$('full').hidden = !document.fullscreenEnabled;
+setN(4); applyLook(); thumbsFrom(SAMPLE, false); frameThumbs();
+requestAnimationFrame(loop);
+startCam();
+gallery();
+const fontsReady = Promise.race([Promise.all([document.fonts.load(`700 80px ${DISPLAY}`, 'Merry Christmas'), document.fonts.load(`800 30px ${BODY}`, 'December')]), wait(4000)]);
+fontsReady.catch(() => { }).then(() => { frameThumbs(); refresh() });
+}
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>
